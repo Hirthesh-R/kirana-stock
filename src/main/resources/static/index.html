@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Inventory</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">Enterprise Inventory</div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <span class="stat-label">Total Stock</span>
+                <span class="stat-value" id="statTotal">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Active Warehouses</span>
+                <span class="stat-value" id="statWarehouses">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Low Stock Alerts</span>
+                <span class="badge" id="alertBadge">0</span>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn" id="openTransfer">Stock Transfer</button>
+            <button class="btn" id="openExport">Export CSV</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="card">
+            <h2>Stock Heatmap</h2>
+            <p class="muted">Click any cell to see its products and adjust stock.</p>
+            <div class="legend">
+                <span><i class="dot HEALTHY"></i> Healthy</span>
+                <span><i class="dot WARNING"></i> Warning</span>
+                <span><i class="dot CRITICAL"></i> Critical</span>
+            </div>
+            <div id="heatmap" class="heatmap"></div>
+        </section>
+    </main>
+
+    <div class="overlay" id="overlay"></div>
+
+    <aside class="drawer" id="drawer">
+        <div class="drawer-header">
+            <h3 id="drawerTitle"></h3>
+            <button class="close" id="drawerClose" aria-label="Close">&times;</button>
+        </div>
+        <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+
+    <div class="toasts" id="toasts"></div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
