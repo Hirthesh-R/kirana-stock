@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css?v=3">
+    <link rel="stylesheet" href="css/style.css?v=4">
     <script>
         try { document.documentElement.dataset.theme = localStorage.getItem('kirana.theme') || 'dark'; } catch (e) { /* default */ }
     </script>
@@ -257,6 +257,28 @@
             <section class="card">
                 <div class="card-head">
                     <div>
+                        <h2>Reorder suggestions</h2>
+                        <p class="muted">From the last 14 days of sales: how long each item lasts at its hub, and how much to order for two weeks.</p>
+                    </div>
+                    <div class="reorder-actions">
+                        <span class="reorder-total" id="reorderTotal"></span>
+                        <button class="btn ghost" id="copyReorder" disabled>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+                            Copy purchase list
+                        </button>
+                    </div>
+                </div>
+                <div class="hub-filter" id="reorderFilter" role="tablist" aria-label="Filter by hub"></div>
+                <ol id="reorder" class="reorder">
+                    <li><span class="skel" style="height:58px"></span></li>
+                    <li><span class="skel" style="height:58px"></span></li>
+                </ol>
+                <button class="btn ghost full" id="reorderMore" hidden></button>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
                         <h2>Recent orders</h2>
                         <p class="muted">Every confirmed order deducts stock in one transaction and is written to the ledger.</p>
                     </div>
@@ -328,6 +350,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="js/app.js?v=3"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

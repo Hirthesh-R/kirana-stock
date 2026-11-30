@@ -34,7 +34,10 @@ public class StockLedger {
 
     @PrePersist
     public void onCreate() {
-        this.createdAt = LocalDateTime.now();
+        // keep a time that was set on purpose (for example imported sales history)
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
     }
 
     public Long getId() { return id; }

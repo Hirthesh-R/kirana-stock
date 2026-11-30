@@ -19,7 +19,12 @@ const state = {
     drill: null,
     lastSync: 0,
     online: null,
-    kpi: { alerts: 0, orders: 0, sales: 0 }
+    kpi: { alerts: 0, orders: 0, sales: 0 },
+    reorder: [],
+    reorderSig: null,
+    reorderHub: 'all',
+    reorderShowAll: false,
+    reorderAnnounced: false
 };
 
 const $ = (id) => document.getElementById(id);
@@ -198,6 +203,9 @@ function pettiTips() {
     tips.push(state.kpi.orders
         ? 'Today so far: ' + state.kpi.orders + ' order' + (state.kpi.orders === 1 ? '' : 's') + ' worth ' + rupees(state.kpi.sales) + '.'
         : 'No orders yet today. Paste a shop’s WhatsApp message on the right and I’ll get it packed.');
+    if (state.reorder.length > 0) {
+        tips.push(reorderLine(state.reorder[0]));
+    }
     tips.push('Shops can write brand names like Parle-G or Colgate, or Tamil words like sakkarai. Gemini maps them to our products.');
     tips.push('Click any cell on the heatmap to see its products and add stock.');
     tips.push('Tip: press Ctrl + Enter in the order box to read an order quickly.');
@@ -384,6 +392,7 @@ async function loadHubNames() {
         el.querySelector('.hm-name').textContent = hubLabel(Number(el.dataset.hub));
     });
     fillHubSelect();
+    if (state.reorderSig !== null) renderReorder(false);
 }
 
 function fillHubSelect() {
@@ -507,13 +516,134 @@ async function loadAlerts() {
     state.alertKeys = keys;
 }
 
+// ---------- Reorder suggestions ----------
+
+async function loadReorder() {
+    const list = await fetchJson('/reorder/suggestions');
+    const sig = list.map((s) => s.warehouseId + ':' + s.productId + ':' + s.quantityAvailable + ':' + s.suggestedQuantity).join(',');
+    state.reorder = list;
+    if (sig !== state.reorderSig) {
+        state.reorderSig = sig;
+        renderReorder(true);
+    }
+    if (!state.reorderAnnounced && list.length > 0) {
+        state.reorderAnnounced = true;
+        const top = list[0];
+        setTimeout(() => {
+            if (Date.now() < petti.holdUntil) return;
+            say(reorderLine(top), top.urgency === 'CRITICAL' ? 'worried' : 'idle', 9000);
+        }, 9000);
+    }
+}
+
+function coverText(s) {
+    if (s.daysOfCover === null || s.daysOfCover === undefined) return 'No recent sales';
+    const d = Number(s.daysOfCover);
+    if (d < 1) return 'Less than a day left';
+    return (Number.isInteger(d) ? d : d.toFixed(1)) + ' days left';
+}
+
+function reorderLine(s) {
+    const hub = hubLabel(s.warehouseId);
+    if (s.daysOfCover === null || s.daysOfCover === undefined) {
+        return s.productName + ' at ' + hub + ' is below its reorder level. I\u2019d order ' + s.suggestedQuantity + ' more.';
+    }
+    return s.productName + ' at ' + hub + ' runs out in about ' + Math.max(1, Math.round(Number(s.daysOfCover))) +
+        ' day' + (Math.round(Number(s.daysOfCover)) > 1 ? 's' : '') + '. I\u2019d order ' + s.suggestedQuantity + ' more.';
+}
+
+function visibleReorder() {
+    return state.reorderHub === 'all'
+        ? state.reorder
+        : state.reorder.filter((s) => String(s.warehouseId) === state.reorderHub);
+}
+
+function renderReorder(animate) {
+    // hub filter chips with counts
+    const counts = {};
+    state.reorder.forEach((s) => { counts[s.warehouseId] = (counts[s.warehouseId] || 0) + 1; });
+    const chips = [['all', 'All hubs', state.reorder.length]]
+        .concat(state.hubs.map((h) => [String(h.id), hubLabel(h.id), counts[h.id] || 0]));
+    $('reorderFilter').innerHTML = chips.map(([id, label, n]) =>
+        '<button role="tab" data-hub="' + id + '" aria-selected="' + (state.reorderHub === id) + '">' +
+        esc(label) + '<span>' + n + '</span></button>').join('');
+
+    const items = visibleReorder();
+    const total = items.reduce((sum, s) => sum + Number(s.estimatedCost), 0);
+    $('reorderTotal').innerHTML = items.length
+        ? '<b>' + rupees(total) + '</b>' + items.length + ' item' + (items.length === 1 ? '' : 's') + ' to buy'
+        : '';
+    $('copyReorder').disabled = items.length === 0;
+
+    const list = $('reorder');
+    if (items.length === 0) {
+        list.innerHTML = '<li class="empty">Nothing to reorder' +
+            (state.reorderHub === 'all' ? '' : ' at ' + esc(hubLabel(Number(state.reorderHub)))) +
+            '. Every item has more than a week of stock.</li>';
+        $('reorderMore').hidden = true;
+        return;
+    }
+
+    const limit = state.reorderShowAll ? items.length : 6;
+    list.innerHTML = items.slice(0, limit).map((s, i) => {
+        const known = s.daysOfCover !== null && s.daysOfCover !== undefined;
+        const pct = known ? Math.max(3, Math.min(100, (Number(s.daysOfCover) / 14) * 100)) : 0;
+        return '<li class="ro ' + s.urgency + '" style="' + (animate ? '--i:' + i : 'animation:none') + '">' +
+            categoryIcon(s.category || '') +
+            '<div class="ro-main"><b>' + esc(s.productName) + '</b><small>' + esc(hubLabel(s.warehouseId)) +
+            ' \u00B7 ' + s.quantityAvailable + ' in stock \u00B7 reorder level ' + s.reorderThreshold + '</small></div>' +
+            '<div class="ro-cover" title="' + esc(s.reason) + '">' +
+            '<span><b>' + coverText(s) + '</b>' + (known ? ' \u00B7 ~' + Number(s.avgDailySales) + '/day' : '') + '</span>' +
+            '<div class="cover-bar' + (known ? '' : ' unknown') + '"><i data-w="' + pct + '"></i></div></div>' +
+            '<div class="ro-order"><b>+' + s.suggestedQuantity + '</b><small>' + rupees(s.estimatedCost) + '</small></div>' +
+            '<span class="chip ' + s.urgency + '">' + (s.urgency === 'CRITICAL' ? 'Critical' : 'Soon') + '</span>' +
+            '</li>';
+    }).join('');
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        list.querySelectorAll('.cover-bar i').forEach((bar) => { bar.style.width = bar.dataset.w + '%'; });
+    }));
+
+    const more = $('reorderMore');
+    more.hidden = items.length <= 6;
+    more.textContent = state.reorderShowAll ? 'Show fewer' : 'Show all ' + items.length;
+}
+
+async function copyPurchaseList() {
+    const items = visibleReorder();
+    if (items.length === 0) return;
+
+    const byHub = new Map();
+    items.forEach((s) => {
+        if (!byHub.has(s.warehouseId)) byHub.set(s.warehouseId, []);
+        byHub.get(s.warehouseId).push(s);
+    });
+
+    const date = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    let text = 'Kirana Stock \u2013 purchase list (' + date + ')\n';
+    byHub.forEach((list, hubId) => {
+        text += '\n' + hubLabel(hubId) + ' (' + hubCode(hubId) + ')\n';
+        list.forEach((s) => { text += '- ' + s.productName + ' (' + s.sku + ') x ' + s.suggestedQuantity + '\n'; });
+    });
+    text += '\nEstimated total: ' + rupees(items.reduce((sum, s) => sum + Number(s.estimatedCost), 0));
+
+    try {
+        await navigator.clipboard.writeText(text);
+        toast('Purchase list copied. Paste it into WhatsApp or email for your supplier.', 'success');
+        say('Purchase list copied! ' + items.length + ' item' + (items.length === 1 ? '' : 's') +
+            ', ready to send to the supplier.', 'happy', 6000);
+    } catch (err) {
+        toast('Could not copy automatically. Your browser blocked clipboard access.', 'error');
+    }
+}
+
 // ---------- Live refresh loop ----------
 
 let refreshing = null;
 
 function refresh() {
     if (!refreshing) {
-        refreshing = Promise.all([loadHeatmap(), loadOrders(), loadAlerts()])
+        refreshing = Promise.all([loadHeatmap(), loadOrders(), loadAlerts(), loadReorder()])
             .then(() => setLive(true))
             .catch(() => setLive(false))
             .finally(() => { refreshing = null; });
@@ -1103,6 +1233,18 @@ $('drawerBody').addEventListener('submit', (e) => {
 });
 
 $('themeToggle').addEventListener('click', toggleTheme);
+$('copyReorder').addEventListener('click', copyPurchaseList);
+$('reorderFilter').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-hub]');
+    if (!chip) return;
+    state.reorderHub = chip.dataset.hub;
+    state.reorderShowAll = false;
+    renderReorder(true);
+});
+$('reorderMore').addEventListener('click', () => {
+    state.reorderShowAll = !state.reorderShowAll;
+    renderReorder(false);
+});
 $('scene').addEventListener('click', () => { relax(); pettiTick(); });
 $('openTransfer').addEventListener('click', openTransfer);
 $('openExport').addEventListener('click', openExport);
