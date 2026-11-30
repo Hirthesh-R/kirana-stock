@@ -1,61 +1,333 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kirana Stock · Distributor Inventory</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css?v=3">
+    <script>
+        try { document.documentElement.dataset.theme = localStorage.getItem('kirana.theme') || 'dark'; } catch (e) { /* default */ }
+    </script>
 </head>
 <body>
-    <header class="topbar">
-        <div class="brand">Kirana Stock</div>
+<div class="shell">
 
-        <div class="stats">
-            <div class="stat-card">
-                <span class="stat-label">Total Stock</span>
-                <span class="stat-value" id="statTotal">0</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Active Warehouses</span>
-                <span class="stat-value" id="statWarehouses">0</span>
-            </div>
-            <div class="stat-card">
-                <span class="stat-label">Low Stock Alerts</span>
-                <span class="badge" id="alertBadge">0</span>
+    <header class="topbar">
+        <div class="brand">
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="9" fill="#1f7a53"/>
+                <path d="M6 13h20l-2.5-6h-15z" fill="#f2b441"/>
+                <path d="M6 13a3.3 3.3 0 0 0 6.7 0 3.3 3.3 0 0 0 6.6 0 3.3 3.3 0 0 0 6.7 0" fill="#f2b441"/>
+                <rect x="10" y="18" width="12" height="8" rx="1.5" fill="#fffdf8"/>
+                <rect x="14.5" y="20" width="3" height="6" fill="#1f7a53"/>
+            </svg>
+            <div>
+                <div class="brand-name">Kirana Stock</div>
+                <div class="brand-sub">FMCG distributor · Chennai</div>
             </div>
         </div>
 
+        <div class="live" id="live" role="status">
+            <span class="live-dot"></span>
+            <span id="liveText">Connecting…</span>
+        </div>
+
+        <button class="theme-toggle" id="themeToggle" aria-label="Switch between day and night theme" title="Day / night">
+            <span class="knob">
+                <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                <svg class="moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>
+            </span>
+        </button>
+
         <div class="actions">
-            <button class="btn" id="openTransfer">Stock Transfer</button>
-            <button class="btn" id="openExport">Export CSV</button>
+            <button class="btn ghost" id="openTransfer">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>
+                Transfer
+            </button>
+            <button class="btn ghost" id="openExport">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+                Ledger
+            </button>
         </div>
     </header>
 
-    <main>
-        <section class="card">
-            <h2>Stock Heatmap</h2>
-            <p class="muted">Click any cell to see its products and adjust stock.</p>
-            <div class="legend">
-                <span><i class="dot HEALTHY"></i> Healthy</span>
-                <span><i class="dot WARNING"></i> Warning</span>
-                <span><i class="dot CRITICAL"></i> Critical</span>
-            </div>
-            <div id="heatmap" class="heatmap"></div>
-        </section>
-    </main>
+    <section class="scene mood-idle" id="scene" aria-label="Warehouse floor">
+        <svg class="scene-bg" viewBox="0 0 1200 172" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <defs>
+                <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#dbe9ff" stop-opacity=".22"/>
+                    <stop offset="1" stop-color="#dbe9ff" stop-opacity="0"/>
+                </linearGradient>
+                <g id="rack">
+                    <rect x="0" y="28" width="5" height="124" fill="#ff8a3d"/>
+                    <rect x="165" y="28" width="5" height="124" fill="#ff8a3d"/>
+                    <rect x="0" y="62" width="170" height="4" fill="#ff8a3d"/>
+                    <rect x="0" y="102" width="170" height="4" fill="#ff8a3d"/>
+                    <rect x="0" y="142" width="170" height="4" fill="#ff8a3d"/>
+                    <g fill="#b98049" stroke="#8a5a2b">
+                        <rect x="10" y="40" width="34" height="22"/><rect x="48" y="46" width="26" height="16"/>
+                        <rect x="80" y="38" width="38" height="24"/><rect x="124" y="44" width="32" height="18"/>
+                        <rect x="12" y="80" width="40" height="22"/><rect x="58" y="84" width="30" height="18"/>
+                        <rect x="96" y="78" width="30" height="24"/><rect x="130" y="86" width="26" height="16"/>
+                        <rect x="10" y="120" width="30" height="22"/><rect x="46" y="116" width="44" height="26"/>
+                        <rect x="98" y="124" width="28" height="18"/><rect x="132" y="120" width="26" height="22"/>
+                    </g>
+                </g>
+                <g id="crate">
+                    <rect width="40" height="30" rx="2" fill="#d9a066" stroke="#a8733f"/>
+                    <rect x="17" width="6" height="30" fill="#efca93"/>
+                </g>
+                <g id="crate-s">
+                    <rect width="30" height="22" rx="2" fill="#c98f55" stroke="#a8733f"/>
+                    <rect y="8" width="30" height="5" fill="#e6bb83"/>
+                </g>
+                <clipPath id="beltClip"><rect x="340" y="60" width="520" height="68"/></clipPath>
+            </defs>
 
-    <div class="overlay" id="overlay"></div>
+            <g opacity=".4">
+                <use href="#rack" x="0"/><use href="#rack" x="190"/><use href="#rack" x="380"/><use href="#rack" x="570"/>
+                <use href="#rack" x="760"/><use href="#rack" x="950"/><use href="#rack" x="1140"/>
+            </g>
 
-    <aside class="drawer" id="drawer">
-        <div class="drawer-header">
-            <h3 id="drawerTitle"></h3>
-            <button class="close" id="drawerClose" aria-label="Close">&times;</button>
+            <polygon class="lamp-cone" points="134,8 186,8 290,172 30,172" fill="url(#cone)"/>
+            <polygon class="lamp-cone" points="394,8 446,8 550,172 290,172" fill="url(#cone)"/>
+            <polygon class="lamp-cone" points="654,8 706,8 810,172 550,172" fill="url(#cone)"/>
+            <polygon class="lamp-cone" points="914,8 966,8 1070,172 810,172" fill="url(#cone)"/>
+            <g fill="#e8f1ff">
+                <rect x="132" y="2" width="56" height="6" rx="3"/><rect x="392" y="2" width="56" height="6" rx="3"/>
+                <rect x="652" y="2" width="56" height="6" rx="3"/><rect x="912" y="2" width="56" height="6" rx="3"/>
+            </g>
+
+            <rect y="150" width="1200" height="22" fill="#0b1527"/>
+            <line x1="0" y1="162" x2="1200" y2="162" stroke="#f2b441" stroke-width="2" stroke-dasharray="22 16" opacity=".5"/>
+
+            <g>
+                <rect x="360" y="138" width="6" height="14" fill="#33476e"/>
+                <rect x="834" y="138" width="6" height="14" fill="#33476e"/>
+                <rect x="340" y="128" width="520" height="12" rx="6" fill="#33476e"/>
+                <g fill="#8ea6cc">
+                    <circle class="roller" cx="352" cy="134" r="3.5"/><circle class="roller" cx="404" cy="134" r="3.5"/>
+                    <circle class="roller" cx="456" cy="134" r="3.5"/><circle class="roller" cx="508" cy="134" r="3.5"/>
+                    <circle class="roller" cx="560" cy="134" r="3.5"/><circle class="roller" cx="612" cy="134" r="3.5"/>
+                    <circle class="roller" cx="664" cy="134" r="3.5"/><circle class="roller" cx="716" cy="134" r="3.5"/>
+                    <circle class="roller" cx="768" cy="134" r="3.5"/><circle class="roller" cx="820" cy="134" r="3.5"/>
+                </g>
+                <g clip-path="url(#beltClip)">
+                    <g class="belt-boxes">
+                        <use href="#crate" x="-220" y="98"/><use href="#crate-s" x="-140" y="106"/>
+                        <use href="#crate" x="-60" y="98"/><use href="#crate-s" x="20" y="106"/>
+                        <use href="#crate" x="100" y="98"/><use href="#crate-s" x="180" y="106"/>
+                        <use href="#crate" x="260" y="98"/><use href="#crate-s" x="340" y="106"/>
+                        <use href="#crate" x="420" y="98"/><use href="#crate-s" x="500" y="106"/>
+                        <use href="#crate" x="580" y="98"/><use href="#crate-s" x="660" y="106"/>
+                        <use href="#crate" x="740" y="98"/><use href="#crate-s" x="820" y="106"/>
+                    </g>
+                </g>
+            </g>
+
+            <g class="van">
+                <ellipse cx="1042" cy="154" rx="86" ry="5" fill="#000" opacity=".35"/>
+                <circle class="van-exhaust" cx="952" cy="138" r="6" fill="#c9d4e6"/>
+                <rect x="960" y="92" width="118" height="50" rx="6" fill="#f4f1ea"/>
+                <path d="M1078 104h26l20 18v20h-46z" fill="#f4f1ea"/>
+                <path d="M1084 109h18l14 13h-32z" fill="#86b8ec"/>
+                <rect x="960" y="126" width="164" height="6" fill="#1f7a53"/>
+                <rect x="970" y="100" width="20" height="18" rx="4" fill="#1f7a53"/>
+                <path d="M972 108h16l-2-5h-12z" fill="#f2b441"/>
+                <rect x="976" y="111" width="8" height="5" fill="#f4f1ea"/>
+                <text x="996" y="110" font-family="Plus Jakarta Sans, Segoe UI, sans-serif" font-size="10" font-weight="800" fill="#1f7a53">KIRANA STOCK</text>
+                <text x="996" y="120" font-family="Plus Jakarta Sans, Segoe UI, sans-serif" font-size="7" fill="#5b6577">Same-day supply</text>
+                <rect x="1118" y="124" width="6" height="4" fill="#ffd76a"/>
+                <rect x="1116" y="136" width="10" height="6" rx="2" fill="#9aa7bd"/>
+                <g class="wheel"><circle cx="990" cy="144" r="11" fill="#141b29"/><circle cx="990" cy="144" r="4.5" fill="#9aa7bd"/><rect x="989" y="134" width="2" height="6" fill="#9aa7bd"/></g>
+                <g class="wheel"><circle cx="1100" cy="144" r="11" fill="#141b29"/><circle cx="1100" cy="144" r="4.5" fill="#9aa7bd"/><rect x="1099" y="134" width="2" height="6" fill="#9aa7bd"/></g>
+            </g>
+        </svg>
+
+        <div class="mascot-wrap">
+            <svg class="mascot" viewBox="0 0 100 112" aria-hidden="true">
+                <ellipse cx="50" cy="108" rx="30" ry="4" fill="#000" opacity=".3"/>
+                <rect x="35" y="86" width="8" height="18" rx="4" fill="#8a5a2b"/>
+                <rect x="57" y="86" width="8" height="18" rx="4" fill="#8a5a2b"/>
+                <ellipse cx="38" cy="105" rx="8" ry="4" fill="#3b2a1a"/>
+                <ellipse cx="62" cy="105" rx="8" ry="4" fill="#3b2a1a"/>
+                <g class="arm-l">
+                    <path d="M18 60Q6 66 9 80" stroke="#b07a40" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <circle cx="9" cy="81" r="4.5" fill="#e0a865"/>
+                </g>
+                <g class="clipboard">
+                    <rect x="-4" y="66" width="18" height="22" rx="2" fill="#fffdf8" stroke="#8a5a2b"/>
+                    <path d="M-1 72h12M-1 76h12M-1 80h8" stroke="#6c4cf0" stroke-width="1.5"/>
+                </g>
+                <rect x="16" y="34" width="68" height="58" rx="7" fill="#e0a865" stroke="#b07a40" stroke-width="2.5"/>
+                <path d="M16 45H84" stroke="#c88d4f" stroke-width="2"/>
+                <rect x="23" y="78" width="18" height="9" rx="1.5" fill="#fffdf8" opacity=".9"/>
+                <path d="M26 80v5M28 80v5M31 80v5M33 80v5M36 80v5M38 80v5" stroke="#1c2230"/>
+                <g class="arm-r">
+                    <path d="M82 62Q94 56 95 44" stroke="#b07a40" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <circle cx="95" cy="42" r="4.5" fill="#e0a865"/>
+                </g>
+                <path d="M24 37Q25 14 50 14Q75 14 76 37Z" fill="#ff8a3d"/>
+                <path d="M42 28h16l-2.5-6h-11z" fill="#fffdf8" opacity=".9"/>
+                <circle cx="50" cy="15" r="3" fill="#e8742a"/>
+                <rect x="20" y="33" width="60" height="6" rx="3" fill="#e8742a"/>
+                <path d="M66 37Q88 35 92 41Q77 44 66 41Z" fill="#e8742a"/>
+                <g class="brows" stroke="#5a3b1c" stroke-width="2.4" stroke-linecap="round">
+                    <path d="M30 49l9-1.5"/><path d="M61 47.5l9 1.5"/>
+                </g>
+                <g class="eyes">
+                    <ellipse cx="35" cy="58" rx="5.5" ry="6.5" fill="#1c2230"/>
+                    <ellipse cx="65" cy="58" rx="5.5" ry="6.5" fill="#1c2230"/>
+                    <g class="pupils" fill="#fff"><circle cx="37" cy="55.5" r="2"/><circle cx="67" cy="55.5" r="2"/></g>
+                </g>
+                <path class="sleep-eyes" d="M29 59q6 4 12 0M59 59q6 4 12 0" stroke="#1c2230" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+                <ellipse cx="26" cy="68" rx="5" ry="3" fill="#ff7a7a" opacity=".45"/>
+                <ellipse cx="74" cy="68" rx="5" ry="3" fill="#ff7a7a" opacity=".45"/>
+                <path class="mouth m-idle" d="M43 69Q50 75 57 69" stroke="#5a3b1c" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                <path class="mouth m-happy" d="M41 67Q50 81 59 67Z" fill="#7a2e1a"/>
+                <path class="mouth m-worried" d="M43 74Q50 67 57 74" stroke="#5a3b1c" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                <path class="sweat" d="M82 46q-4 6 0 8q4-2 0-8z" fill="#7fc4ff"/>
+                <g class="zzz" fill="#cfe0ff" font-family="Plus Jakarta Sans, sans-serif" font-weight="800">
+                    <text x="6" y="30" font-size="12">z</text><text x="-2" y="18" font-size="9">z</text>
+                </g>
+            </svg>
         </div>
-        <div class="drawer-body" id="drawerBody"></div>
-    </aside>
 
-    <div class="toasts" id="toasts"></div>
+        <div class="bubble" id="bubble" role="status" aria-live="polite">
+            <span class="who">Petti · stock keeper</span>
+            <span id="bubbleText">Opening the warehouse&hellip;</span><span class="dots"><i></i><i></i><i></i></span>
+        </div>
 
-    <script src="js/app.js"></script>
+        <div class="scene-label"><span class="live-dot"></span>Warehouse floor</div>
+    </section>
+
+    <section class="kpis" aria-label="Key figures">
+        <div class="kpi">
+            <span class="kpi-icon" style="--c:#2f80ed"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></span>
+            <span class="kpi-label">Units in stock</span>
+            <span class="kpi-value" id="kpiUnits">0</span>
+            <span class="kpi-sub" id="kpiUnitsSub">across all hubs</span>
+        </div>
+        <div class="kpi" id="kpiAlertsTile">
+            <span class="kpi-icon" style="--c:#ff6b5e"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/></svg></span>
+            <span class="kpi-label">Low-stock items</span>
+            <span class="kpi-value" id="kpiAlerts">0</span>
+            <span class="kpi-sub">at or below reorder level</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon" style="--c:#a993ff"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+            <span class="kpi-label">Orders today</span>
+            <span class="kpi-value" id="kpiOrders">0</span>
+            <span class="kpi-sub" id="kpiOrdersSub">none yet</span>
+        </div>
+        <div class="kpi">
+            <span class="kpi-icon" style="--c:#3ccf8e"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4h10M7 8.5h10"/><path d="M10 4c3.5 0 5 2 5 4.5S13 13 9.5 13H7l7 7"/></svg></span>
+            <span class="kpi-label">Sales today</span>
+            <span class="kpi-value" id="kpiSales">₹0</span>
+            <span class="kpi-sub">confirmed orders</span>
+        </div>
+    </section>
+
+    <div class="layout">
+        <div class="main-col">
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Stock heatmap</h2>
+                        <p class="muted">Units per category at each hub. Click a cell to see products and adjust stock.</p>
+                    </div>
+                    <div class="legend">
+                        <span><i class="dot HEALTHY"></i>Healthy</span>
+                        <span><i class="dot WARNING"></i>Low</span>
+                        <span><i class="dot CRITICAL"></i>Critical</span>
+                    </div>
+                </div>
+                <div class="heatmap-wrap">
+                    <div id="heatmap" class="heatmap">
+                        <div class="skeleton-grid">
+                            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div>
+                        <h2>Recent orders</h2>
+                        <p class="muted">Every confirmed order deducts stock in one transaction and is written to the ledger.</p>
+                    </div>
+                </div>
+                <ol id="orders" class="orders"></ol>
+            </section>
+        </div>
+
+        <section class="card desk" aria-labelledby="deskTitle">
+            <div class="desk-head">
+                <div>
+                    <h2 id="deskTitle">AI order desk</h2>
+                    <p class="muted">Paste a shop's WhatsApp order in English, Tamil or Tanglish. Gemini drafts it, you check it, then confirm.</p>
+                </div>
+                <span class="ai-badge">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 4.8 3.2 7.4 8 8-4.8.6-7.4 3.2-8 8-.6-4.8-3.2-7.4-8-8 4.8-.6 7.4-3.2 8-8z"/></svg>
+                    Gemini
+                </span>
+            </div>
+
+            <div class="field-row">
+                <label class="field">
+                    <span>Shop name</span>
+                    <input id="shopName" maxlength="120" placeholder="e.g. Murugan Stores" autocomplete="off">
+                </label>
+                <label class="field">
+                    <span>Supply from</span>
+                    <select id="deskHub"></select>
+                </label>
+            </div>
+
+            <label class="field">
+                <span>Order message</span>
+                <textarea id="orderText" rows="4" maxlength="1000"
+                          placeholder="anna 2 kg sugar, 5 parle-g, 1 litre sunflower oil anuppunga"></textarea>
+            </label>
+
+            <div class="examples" id="examples">
+                <span class="muted">Try:</span>
+                <button type="button" class="chip-btn" data-example="anna 2 kg sugar, 5 parle-g, 1 litre sunflower oil anuppunga">Tanglish</button>
+                <button type="button" class="chip-btn" data-example="Colgate 3, Surf 2 packet, Vim bar 10, Lays 12">Brand names</button>
+                <button type="button" class="chip-btn" data-example="sakkarai 5 kg, arisi 1 bag, paruppu 2 kg, kadalai ennai 2 litre">Tamil words</button>
+                <button type="button" class="chip-btn" data-example="10 kg atta, 2 paneer, 3 tea powder please">Unknown item</button>
+            </div>
+
+            <div class="desk-actions">
+                <button class="btn ai" id="readOrder">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 4.8 3.2 7.4 8 8-4.8.6-7.4 3.2-8 8-.6-4.8-3.2-7.4-8-8 4.8-.6 7.4-3.2 8-8z"/></svg>
+                    Read with Gemini
+                </button>
+                <button class="btn ghost" id="manualOrder">Add items manually</button>
+                <kbd class="hint-kbd">Ctrl + Enter</kbd>
+            </div>
+
+            <div id="draft" class="draft" aria-live="polite"></div>
+        </section>
+    </div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="drawer" id="drawer" aria-labelledby="drawerTitle">
+    <div class="drawer-header">
+        <h3 id="drawerTitle"></h3>
+        <button class="close" id="drawerClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="js/app.js?v=3"></script>
 </body>
 </html>
