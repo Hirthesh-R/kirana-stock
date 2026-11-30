@@ -12,7 +12,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.enterprise.inventory.dto.CreateOrderRequest;
+import com.enterprise.inventory.dto.DraftOrderDto;
 import com.enterprise.inventory.dto.OrderDto;
+import com.enterprise.inventory.dto.ParseOrderRequest;
+import com.enterprise.inventory.service.OrderParseService;
 import com.enterprise.inventory.service.OrderService;
 
 import jakarta.validation.Valid;
@@ -22,9 +25,17 @@ import jakarta.validation.Valid;
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderParseService parseService;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, OrderParseService parseService) {
         this.orderService = orderService;
+        this.parseService = parseService;
+    }
+
+    /** AI step: turn a chat message into a draft order for a person to review. Changes no data. */
+    @PostMapping("/parse")
+    public ResponseEntity<DraftOrderDto> parse(@Valid @RequestBody ParseOrderRequest request) {
+        return ResponseEntity.ok(parseService.parse(request));
     }
 
     @PostMapping
