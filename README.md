@@ -2,7 +2,7 @@
 
 **AI-assisted inventory and order management for an FMCG distributor that supplies kirana shops.**
 
-[![tests](https://github.com/Hirthesh-R/enterprise-inventory-system/actions/workflows/tests.yml/badge.svg)](https://github.com/Hirthesh-R/enterprise-inventory-system/actions/workflows/tests.yml)
+[![tests](https://github.com/Hirthesh-R/kirana-stock/actions/workflows/tests.yml/badge.svg)](https://github.com/Hirthesh-R/kirana-stock/actions/workflows/tests.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6db33f)
 ![Gemini](https://img.shields.io/badge/AI-Gemini-6c4cf0)
